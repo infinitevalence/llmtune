@@ -78,15 +78,20 @@ pub fn service_ctl(unit: &str, action: &str) {
 	let is_sys = is_systemd();
 	let svc = unit.strip_suffix(".service").unwrap_or(unit);
 	debug_log(&format!("service_ctl: unit={unit}, action={action}, init_system={}", if is_sys { "systemd" } else { "OpenRC" }));
-	let res = if is_sys {
-		Command::new("systemctl")
-			.args([action, unit])
-			.status()
+	// Starting/stopping a system service needs root. Run unprivileged, rc-service
+	// exits 1 and the stop silently didn't happen - so a settings re-stage (expose,
+	// auth) then hit `load`'s "already served" short-circuit and never applied.
+	let argv: Vec<&str> = if is_sys { vec!["systemctl", action, unit] } else { vec!["rc-service", svc, action] };
+	let mut cmd = if is_root() {
+		let mut c = Command::new(argv[0]);
+		c.args(&argv[1..]);
+		c
 	} else {
-		Command::new("rc-service")
-			.args([svc, action])
-			.status()
+		let mut c = Command::new(root_cmd());
+		c.args(&argv);
+		c
 	};
+	let res = cmd.status();
 	match res {
 		Ok(st) => debug_log(&format!("service_ctl {action} on {svc}: exit status {st}")),
 		Err(e) => debug_log(&format!("service_ctl {action} on {svc} failed to spawn: {e}")),

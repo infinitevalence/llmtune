@@ -232,7 +232,8 @@ pub(crate) fn merged_env(
 fn cwd_line(dir: impl std::fmt::Display, fmt: DropinFormat) -> String {
 	match fmt {
 		DropinFormat::Systemd => format!("WorkingDirectory={}\n", dir),
-		DropinFormat::OpenRC => format!("workingdir=\"{}\"\n", dir),
+		// supervise-daemon's chdir variable is `directory` (`workingdir` is ignored).
+		DropinFormat::OpenRC => format!("directory=\"{}\"\n", dir),
 	}
 }
 
