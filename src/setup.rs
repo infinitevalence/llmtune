@@ -247,7 +247,19 @@ pub fn run(cfg: &Config, opts: &Opts) -> Result<()> {
 	println!();
 
 	if opts.print {
-		println!("== {unit_path} (would write if absent) ==\n{unit_body}");
+		if crate::platform::init::is_systemd() {
+			println!("== {unit_path} (would write if absent) ==\n{unit_body}");
+		} else {
+			let svc = unit.strip_suffix(".service").unwrap_or(&unit);
+			println!(
+				"== /etc/init.d/{svc} (would write if absent) ==\n{}",
+				openrc_init_text(&user)
+			);
+			println!(
+				"== /etc/conf.d/{svc} (would write if absent) ==\n{}",
+				openrc_conf_text(&user)
+			);
+		}
 		println!(
 			"== {} (would write if absent) ==\n{cfg_body}",
 			fleet_path_str()
@@ -340,10 +352,17 @@ pub fn run(cfg: &Config, opts: &Opts) -> Result<()> {
 		} else {
 			println!("[skip] OpenRC init script not written");
 		}
-		let conf_body = openrc_conf_text(&user);
-		swap::sudo_tee(Path::new(&conf_path), &conf_body)
-			.with_context(|| format!("writing {conf_path}"))?;
-		println!("[ok]   wrote OpenRC conf {conf_path}");
+		// /etc/conf.d/<svc> is also where `node load` stages the per-model
+		// config, so only seed it when absent - rewriting it here would silently
+		// unload whatever model is configured.
+		if Path::new(&conf_path).exists() {
+			println!("[ok]   OpenRC conf {conf_path} already present (left as is)");
+		} else {
+			let conf_body = openrc_conf_text(&user);
+			swap::sudo_tee(Path::new(&conf_path), &conf_body)
+				.with_context(|| format!("writing {conf_path}"))?;
+			println!("[ok]   wrote OpenRC conf {conf_path}");
+		}
 	}
 
 	// 3. fleet.toml.
