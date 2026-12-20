@@ -39,7 +39,7 @@ pub fn install_cmd(pkg: &str) -> String {
 pub fn toolchain_packages(pm: &str) -> &'static [&'static str] {
 	match pm {
 		"pacman" => &["base-devel", "cmake", "git", "vulkan-headers", "vulkan-icd-loader", "spirv-headers", "shaderc"],
-		"apk" => &["gcc", "g++", "cmake", "git", "vulkan-headers", "vulkan-loader-dev", "spirv-headers", "shaderc-dev"],
+		"apk" => &["build-base", "linux-headers", "cmake", "git", "vulkan-headers", "vulkan-loader-dev", "spirv-headers", "shaderc-dev"],
 		"apt" => &["build-essential", "cmake", "git", "libvulkan-dev", "glslc", "spirv-headers"],
 		"dnf" | "yum" => &["gcc-c++", "cmake", "git", "vulkan-headers", "vulkan-loader-devel", "glslc", "spirv-headers"],
 		_ => &[],

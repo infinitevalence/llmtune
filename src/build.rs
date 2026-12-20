@@ -944,6 +944,13 @@ pub fn check_build_deps() -> DepReport {
 	]) {
 		missing.push("SPIR-V headers (spirv/, spirv-headers)".into());
 	}
+	// Kernel UAPI headers - llama.cpp's common/ includes <linux/limits.h>.
+	// glibc distros pull them in with the compiler; Alpine ships them only in
+	// `linux-headers`, so a fresh Alpine box passed this preflight and then
+	// failed ~70% into the build.
+	if !Path::new("/usr/include/linux/limits.h").exists() {
+		missing.push("kernel UAPI headers (linux/limits.h - linux-headers)".into());
+	}
 	DepReport {
 		missing,
 		install_cmd: install_cmd(),
